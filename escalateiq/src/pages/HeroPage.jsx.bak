@@ -1,0 +1,340 @@
+import { useState, useEffect, useRef } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { motion } from 'framer-motion'
+import { Brain, Layers, Target, Users, ArrowRight, Play, Shield, Globe, Scale, TrendingUp } from 'lucide-react'
+import EscalateIQLogo from '../components/EscalateIQLogo'
+
+function AnimatedCounter({ target, prefix = "", suffix = "", duration = 1200 }) {
+  const [value, setValue] = useState(0)
+  const ref = useRef(null)
+  const [visible, setVisible] = useState(false)
+
+  useEffect(() => {
+    const obs = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) setVisible(true)
+    }, { threshold: 0.3 })
+    if (ref.current) obs.observe(ref.current)
+    return () => obs.disconnect()
+  }, [])
+
+  useEffect(() => {
+    if (!visible) return
+    let current = 0
+    const step = () => {
+      current += (target - current) * 0.08
+      if (Math.abs(target - current) < 0.5) { setValue(target); return }
+      setValue(Math.round(current))
+      requestAnimationFrame(step)
+    }
+    requestAnimationFrame(step)
+  }, [visible, target])
+
+  return (
+    <span ref={ref} className="font-mono text-5xl font-bold text-brand-teal">
+      {prefix}{typeof target === 'number' && target % 1 === 0 ? value : value}{suffix}
+    </span>
+  )
+}
+
+function TypewriterTerminal() {
+  const lines = [
+    "> EscalateIQ v2.1 — Dispute Intelligence Engine",
+    "> Loading case: INS-2026-00847...",
+    "> Running Risk Scoring Agent... [Score: 74/100]",
+    "> Analysing sentiment & intent... [Legal threat: DETECTED]",
+    "> Checking IRDAI regulatory deadlines... [BREACH: +30 pts]",
+    "> RAG: Finding 3 similar cases... [Match: 94%]",
+    "> Orchestrator synthesising...",
+    "",
+    "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
+    "RESULT: CRITICAL RISK",
+    "Escalation Probability: 82%",
+    "Timeline: Within 7 days",
+    "Financial Exposure: ₹11.2L – ₹14.8L",
+    "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
+    "Recommended Action 1: Revise offer → ₹6,50,000",
+    "Recommended Action 2: Assign Senior Adjuster",
+    "Recommended Action 3: Pre-alert Legal Team",
+  ]
+
+  const [displayedLines, setDisplayedLines] = useState([])
+  const [currentLine, setCurrentLine] = useState(0)
+  const [currentChar, setCurrentChar] = useState(0)
+  const [done, setDone] = useState(false)
+
+  useEffect(() => {
+    if (currentLine >= lines.length) { setDone(true); return }
+    const line = lines[currentLine]
+    if (currentChar >= line.length) {
+      const timer = setTimeout(() => {
+        setDisplayedLines(prev => [...prev, line])
+        setCurrentLine(prev => prev + 1)
+        setCurrentChar(0)
+      }, 100)
+      return () => clearTimeout(timer)
+    }
+    const timer = setTimeout(() => setCurrentChar(prev => prev + 1), 30)
+    return () => clearTimeout(timer)
+  }, [currentLine, currentChar, lines])
+
+  const partialLine = currentLine < lines.length ? lines[currentLine].substring(0, currentChar) : ""
+
+  return (
+    <div className="card card-glow overflow-hidden" style={{ boxShadow: '0 24px 80px rgba(0,0,0,0.4), 0 0 60px rgba(245,166,35,0.06)' }}>
+      <div className="flex items-center gap-2 px-4 py-2.5" style={{ borderBottom: '1px solid var(--color-border)' }}>
+        <div className="w-2.5 h-2.5 rounded-full bg-brand-red" />
+        <div className="w-2.5 h-2.5 rounded-full bg-brand-amber" />
+        <div className="w-2.5 h-2.5 rounded-full bg-brand-teal" />
+        <span className="ml-3 text-[11px] text-brand-dimmed font-mono">escalateiq — dispute engine</span>
+      </div>
+      <div className="p-5 font-mono text-sm leading-relaxed min-h-[380px]">
+        {displayedLines.map((line, i) => (
+          <div key={i} className={`${line.includes("CRITICAL") || line.includes("RESULT") ? "text-brand-red font-bold" : line.includes("Recommended") ? "text-brand-teal" : line.includes("━") ? "text-brand-muted" : "text-brand-text"}`}>
+            {line || "\u00A0"}
+          </div>
+        ))}
+        {!done && (
+          <div className="text-brand-text">
+            {partialLine}<span className="animate-pulse text-brand-teal">█</span>
+          </div>
+        )}
+      </div>
+      {done && (
+        <div className="px-5 pb-5 animate-fade-in">
+          <button onClick={() => window.location.href = '/demo'} className="inline-flex items-center gap-2 btn btn-primary text-[14px]">
+            Try It Live <ArrowRight size={16} />
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+const stages = [
+  { num: 1, title: "Complaint", time: "Day 0–15", cost: "Minimal" },
+  { num: 2, title: "Formal Dispute", time: "Day 15–30", cost: "Low" },
+  { num: 3, title: "Consumer Forum", time: "Day 30–60", cost: "₹50K+" },
+  { num: 4, title: "Ombudsman", time: "Day 45–90", cost: "₹2–5L" },
+  { num: 5, title: "Civil Court", time: "Day 60–180", cost: "₹8–12L" },
+]
+
+const howItWorks = [
+  { icon: Layers, title: "Case Intake", desc: "Ingest claims data, customer messages, adjuster notes, and SLA timelines from any source." },
+  { icon: Brain, title: "4 AI Tools Activate", desc: "Risk Scoring, Sentiment Analysis, SLA Compliance, and Similar Case Retrieval run in parallel." },
+  { icon: Target, title: "Orchestrator Synthesises", desc: "Senior AI orchestrator weighs all tool outputs and produces a single escalation prediction." },
+  { icon: Users, title: "Human Reviews & Acts", desc: "Adjuster receives prediction, interventions, and pre-drafted correspondence — ready to act." },
+]
+
+const marketStats = [
+  { value: "4.8M disputes", desc: "Filed in US IDR portal by end of 2025. Zero predictive intelligence layer exists." },
+  { value: "978% growth", desc: "In US AI-related litigation claims 2021–2025. No per-case risk pricing." },
+  { value: "Only 4%", desc: "Of P&C insurers have meaningfully scaled AI in claims. (Bain & Co., 2025)" },
+  { value: "₹15,000–20,000 Cr", desc: "Lost annually in India from unexpected dispute escalation." },
+  { value: "65% of carriers", desc: "Report a gap between AI vision and reality. Data siloed. Intelligence missing." },
+]
+
+export default function HeroPage() {
+  const navigate = useNavigate()
+
+  return (
+    <div className="min-h-screen overflow-hidden" style={{ background: 'var(--color-bg)' }}>
+      {/* Navbar */}
+      <nav className="fixed top-0 left-0 right-0 z-50 h-[56px] flex items-center justify-between px-8"
+        style={{ background: 'rgba(17,17,19,0.8)', backdropFilter: 'blur(16px) saturate(180%)', borderBottom: '1px solid var(--color-border)' }}>
+        <div className="flex items-center gap-2.5">
+          <EscalateIQLogo size={28} className="rounded-lg" />
+          <span className="text-brand-text font-semibold text-[15px] tracking-tight">Escalate<span className="gradient-text">IQ</span></span>
+        </div>
+        <div className="flex items-center gap-5">
+          <a href="#how" className="text-[13px] text-brand-muted hover:text-brand-text transition-colors">How it works</a>
+          <a href="#market" className="text-[13px] text-brand-muted hover:text-brand-text transition-colors">Market</a>
+          <button onClick={() => navigate('/demo')} className="btn btn-primary text-[13px]">Live Demo</button>
+          <button onClick={() => navigate('/dashboard')} className="btn btn-ghost text-[13px] text-brand-muted">Dashboard →</button>
+        </div>
+      </nav>
+
+      {/* Section 1 — Hero */}
+      <section className="relative min-h-screen flex items-center justify-center px-6 pt-[56px]">
+        <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse 80% 50% at 50% 40%, rgba(245,166,35,0.06) 0%, transparent 70%)' }} />
+        <div className="absolute inset-0 opacity-[0.04]" style={{
+          backgroundImage: `linear-gradient(rgba(255,255,255,0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.08) 1px, transparent 1px)`,
+          backgroundSize: "48px 48px",
+        }} />
+
+        <div className="relative z-10 max-w-4xl text-center">
+          <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}>
+            <div className="inline-flex items-center gap-2 mb-8 px-3.5 py-1.5 rounded-full" style={{ background: 'rgba(245,166,35,0.06)', border: '1px solid rgba(245,166,35,0.12)' }}>
+              <span className="w-1.5 h-1.5 rounded-full bg-brand-teal animate-live-pulse" />
+              <span className="font-mono text-brand-teal text-[11px] tracking-[0.15em] uppercase">Agentic AI · Insurance Intelligence</span>
+            </div>
+            <h1 className="text-5xl md:text-[72px] font-bold leading-[1.05] mb-6 text-brand-text tracking-tight">
+              Your dispute is about to<br />
+              become a <span className="gradient-text">lawsuit</span>.<br />
+              We know <span className="gradient-text">21 days</span> before you do.
+            </h1>
+            <p className="text-[17px] text-brand-muted max-w-[600px] mx-auto mb-10 leading-relaxed">
+              The world's first agentic AI platform that predicts insurance dispute escalation, estimates your legal timeline, and recommends precise interventions — before the notice lands.
+            </p>
+            <div className="flex items-center justify-center gap-4 mb-10">
+              <button
+                onClick={() => navigate("/demo")}
+                className="btn btn-primary text-[15px] px-7 py-3 font-semibold"
+              >
+                Run Live Demo <ArrowRight size={16} />
+              </button>
+              <button onClick={() => navigate('/dashboard')} className="btn btn-outline text-[15px] px-7 py-3">
+                <Play size={16} /> Explore Dashboard
+              </button>
+            </div>
+            <p className="text-[11px] text-brand-dimmed max-w-xl mx-auto tracking-wide">
+              ₹15–20K Cr at risk annually in India · 4.8M+ US disputes in 2025 · IRDAI · FCA · No Surprises Act compliant
+            </p>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* Section 2 — Animated Stats */}
+      <section id="stats" className="py-20 px-6">
+        <div className="max-w-5xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-8">
+          {[
+            { target: "₹40–60 Cr", label: "Preventable cost/insurer/year", displayValue: "₹40–60 Cr" },
+            { target: "21 Days", label: "Average early-warning lead", displayValue: "21 Days" },
+            { target: "82%", label: "Prediction accuracy", displayValue: "82%" },
+            { target: "60%", label: "Legal cost reduction", displayValue: "60%" },
+          ].map((stat, i) => (
+            <motion.div
+              key={i}
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.3 }}
+              transition={{ delay: i * 0.15, duration: 0.5 }}
+              className="text-center"
+            >
+              <div className="font-mono text-4xl md:text-5xl font-bold text-brand-teal mb-2">{stat.displayValue}</div>
+              <div className="text-sm text-brand-muted">{stat.label}</div>
+            </motion.div>
+          ))}
+        </div>
+      </section>
+
+      {/* Section 3 — Escalation Chain */}
+      <section id="escalation" className="py-20 px-6">
+        <div className="max-w-5xl mx-auto">
+          <h2 className="text-3xl md:text-4xl font-bold text-brand-text text-center mb-12">
+            The Escalation Chain Nobody Is Watching
+          </h2>
+          <div className="flex flex-wrap justify-center gap-3 mb-8">
+            {stages.map((s, i) => (
+              <motion.div
+                key={i}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.3, duration: 0.4 }}
+                className="flex items-center gap-3"
+              >
+                <div className={`bg-brand-card border rounded-xl p-4 w-44 ${i >= 2 ? "border-brand-red/40" : "border-brand-border"}`}>
+                  <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold mb-2 ${
+                    i >= 2 ? "bg-brand-red/20 text-brand-red" : "bg-brand-teal/20 text-brand-teal"
+                  }`}>
+                    {s.num}
+                  </div>
+                  <div className="text-brand-text font-semibold text-sm">{s.title}</div>
+                  <div className="text-xs text-brand-muted mt-1">{s.time}</div>
+                  <div className={`text-xs font-semibold mt-1 ${i >= 2 ? "text-brand-red" : "text-brand-muted"}`}>{s.cost}</div>
+                </div>
+                {i < stages.length - 1 && <ArrowRight size={16} className="text-brand-muted hidden md:block" />}
+              </motion.div>
+            ))}
+          </div>
+          <p className="text-center text-sm text-brand-muted max-w-lg mx-auto">
+            By Stage 4, your settlement window has closed. By Stage 5, you're paying lawyers, not adjusters.
+          </p>
+        </div>
+      </section>
+
+      {/* Section 4 — How It Works */}
+      <section id="how" className="py-20 px-6">
+        <div className="max-w-5xl mx-auto">
+          <h2 className="text-3xl md:text-4xl font-bold text-brand-text text-center mb-12">How It Works</h2>
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+            {howItWorks.map((step, i) => (
+              <motion.div
+                key={i}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.2 }}
+                className="relative card card-interactive p-5 text-center"
+              >
+                <div className="w-12 h-12 rounded-xl flex items-center justify-center mx-auto mb-4" style={{ background: 'rgba(245,166,35,0.08)' }}>
+                  <step.icon size={22} className="text-brand-teal" />
+                </div>
+                <h3 className="text-brand-text font-semibold mb-2 text-[15px]">{step.title}</h3>
+                <p className="text-[13px] text-brand-muted leading-relaxed">{step.desc}</p>
+                {i < howItWorks.length - 1 && (
+                  <div className="hidden md:block absolute -right-3 top-1/2 -translate-y-1/2 z-10">
+                    <ArrowRight size={14} className="text-brand-muted" />
+                  </div>
+                )}
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Section 5 — Market Data */}
+      <section id="market" className="py-20 px-6">
+        <div className="max-w-5xl mx-auto">
+          <h2 className="text-3xl md:text-4xl font-bold text-brand-text text-center mb-12">
+            The $900B Problem No Software Has Solved
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {marketStats.map((stat, i) => (
+              <motion.div
+                key={i}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.15 }}
+                className="card p-5"
+              >
+                <div className="font-mono text-xl font-bold gradient-text mb-2">{stat.value}</div>
+                <p className="text-[13px] text-brand-muted leading-relaxed">{stat.desc}</p>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Section 6 — Terminal Demo */}
+      <section id="terminal" className="py-20 px-6">
+        <div className="max-w-3xl mx-auto">
+          <TypewriterTerminal />
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="border-t border-brand-border py-12 px-6">
+        <div className="max-w-5xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
+          <div className="flex items-center gap-2.5">
+            <EscalateIQLogo size={24} className="rounded" />
+            <span className="text-brand-text font-semibold">
+              Escalate<span className="gradient-text">IQ</span>
+            </span>
+          </div>
+          <div className="flex items-center gap-6 text-sm text-brand-muted">
+            <a href="#how" className="hover:text-brand-text transition-colors">Product</a>
+            <a href="#escalation" className="hover:text-brand-text transition-colors">Compliance</a>
+            <a href="#terminal" className="hover:text-brand-text transition-colors">API</a>
+            <a href="#market" className="hover:text-brand-text transition-colors">Market</a>
+          </div>
+          <div className="text-xs text-brand-muted text-center md:text-right">
+            <div>IRDAI compliant · SOC 2 ready · FCA aligned</div>
+            <div className="mt-1">EN | हिंदी | தமிழ் | বাংলা</div>
+          </div>
+        </div>
+      </footer>
+    </div>
+  )
+}
